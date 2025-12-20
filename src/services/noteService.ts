@@ -31,8 +31,11 @@ export function createNote(data: CreateNoteInput) {
     .then(res => res.data);
 }
 
-export function deleteNote(id: string) {
+export function deleteNote(id: string): Promise<Note> {
   return axios
-    .delete<{ message: string }>(`${BASE_URL}/notes/${id}`, { headers: getAuthHeaders() })
+    .delete<Note>(`${BASE_URL}/notes/${id}`, {
+      headers: getAuthHeaders(),
+    })
     .then(res => res.data);
 }
+

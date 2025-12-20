@@ -4,11 +4,12 @@ import Pagination from '../Pagination/Pagination';
 import SearchBox from '../SearchBox/SearchBox';
 import NoteList from '../NoteList/NoteList';
 import Modal from '../Modal/Modal';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchNotes, deleteNote, createNote, type CreateNoteInput } from '../../services/noteService';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { fetchNotes, deleteNote} from '../../services/noteService';
 import { useDebouncedCallback } from 'use-debounce';
 import Loading from '../Loading/Loading';
 import Error from '../Error/Error';
+import NoteForm from '../NoteForm/NoteForm';
 
 export default function App() {
   const [page, setPage] = useState(1);
@@ -21,6 +22,7 @@ export default function App() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['notes', page, perPage, search],
     queryFn: () => fetchNotes(page, perPage, search),
+    placeholderData: keepPreviousData,
   });
 
   const deleteMutation = useMutation({
@@ -30,13 +32,6 @@ export default function App() {
 
   const handleDelete = (id: string) => deleteMutation.mutate(id);
 
-  const createMutation = useMutation({
-    mutationFn: (data: CreateNoteInput) => createNote(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-      setShowModal(false);
-    },
-  });
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
     setSearch(value);
@@ -50,16 +45,16 @@ export default function App() {
 
         {data && data.totalPages > 1 && (
           <Pagination
-            page={page}
-            perPage={perPage}
-            totalItems={data.totalPages * perPage}
+            totalPages={data.totalPages}
+            currentPage={page}
             onPageChange={setPage}
           />
         )}
 
-        <button className={css.button} onClick={() => setShowModal(true)}>
-          Create note +
-        </button>
+
+       <button className={css.button} onClick={() => setShowModal(true)}>
+         Create note +
+       </button>
       </header>
 
       {isLoading && <Loading />}
@@ -68,13 +63,10 @@ export default function App() {
       {data && data.notes.length > 0 && <NoteList notes={data.notes} onDelete={handleDelete} />}
 
       {showModal && (
-        <Modal
-          onClose={() => setShowModal(false)}
-          onCreate={(values: CreateNoteInput) => createMutation.mutate(values)}
-          isCreating={createMutation.isPending}
-        >
-      </Modal>
-      )}
+       <Modal onClose={() => setShowModal(false)}>
+         <NoteForm onClose={() => setShowModal(false)} />
+       </Modal>
+    )}
     </div>
   );
 }
